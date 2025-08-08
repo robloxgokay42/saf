@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Saf - Sınır Kapısı</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #2c3e50;
+            --container-bg: #34495e;
+            --accent-color: #3498db;
+            --error-color: #e74c3c;
+            --success-color: #2ecc71;
+            --text-color: #ecf0f1;
+            --button-border-radius: 12px;
+            --document-border-radius: 8px;
+        }
+
+        body {
+            font-family: 'Roboto Mono', monospace;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            text-align: center;
+            flex-direction: column;
+            overflow: hidden;
+            user-select: none; /* Metin seçmeyi engelle */
+            -webkit-user-select: none; /* iOS için */
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 450px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 16px;
+            box-sizing: border-box;
+            background-color: var(--container-bg);
+            border-radius: 20px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            position: relative;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            margin: 16px 0;
+            overflow: hidden;
+        }
+        
+        .waiting-person {
+            position: absolute;
+            top: 10px;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .documents-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 50px;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+
+        .document {
+            background-color: #f1c40f;
+            color: #2c3e50;
+            width: 140px;
+            height: 100px;
+            border-radius: var(--document-border-radius);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            align-items: center;
+            padding: 8px;
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+            position: relative;
+            touch-action: manipulation;
+        }
+
+        .document.enlarged {
+            position: absolute;
+            z-index: 10;
+            width: 90%;
+            height: auto;
+            min-height: 200px;
+            max-height: 80vh;
+            background-color: #f39c12;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 20px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(1.1);
+        }
+
+        .document.enlarged .doc-details {
+            display: block;
+            text-align: left;
+            width: 100%;
+        }
+        .document:not(.enlarged) .doc-details {
+            display: none;
+        }
+
+        .document.enlarged img {
+            width: 100px;
+            height: 100px;
+            object-fit: cover;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            border: 2px solid #2c3e50;
+        }
+
+        .document .doc-title {
+            font-size: 1rem;
+            font-weight: bold;
+            text-align: center;
+            white-space: nowrap;
+        }
+        
+        .document .doc-details p {
+            font-size: 0.9rem;
+            line-height: 1.4;
+            margin: 4px 0;
+            word-wrap: break-word;
+        }
+
+        footer {
+            display: flex;
+            justify-content: space-around;
+            padding: 16px 0;
+            width: 100%;
+        }
+
+        .game-button {
+            width: 150px;
+            height: 60px;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: var(--button-border-radius);
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+            transition: all 0.2s ease-in-out;
+            touch-action: manipulation;
+        }
+
+        .game-button:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        #approve-btn {
+            background-color: var(--success-color);
+        }
+
+        #reject-btn {
+            background-color: var(--error-color);
+        }
+
+        .message-modal {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 20;
+            padding: 20px;
+            box-sizing: border-box;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .message-modal.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background-color: var(--container-bg);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.8);
+            text-align: center;
+            max-width: 90%;
+            transform: translateY(-20px);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-content.visible {
+            transform: translateY(0);
+        }
+
+        .modal-content h3 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            color: var(--accent-color);
+        }
+
+        .modal-content p {
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+        }
+
+        .modal-content button {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1rem;
+            border-radius: var(--button-border-radius);
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .modal-content button:hover {
+            background-color: #2980b9;
+        }
+        
+        .stats-popup {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            border-radius: 10px;
+            z-index: 100;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            font-size: 1.5rem;
+            color: white;
+            animation: fade-in 0.5s;
+        }
+
+        .stats-popup.show {
+            display: flex;
+        }
+
+        @keyframes fade-in {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Dokümanları yan yana karşılaştırma için stil */
+        .documents-container.compare-mode .document {
+            width: 140px;
+            height: 100px;
+        }
+        
+        .documents-container.compare-mode .document.selected {
+            border: 3px solid var(--accent-color);
+            transform: scale(1.05);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <!-- Günlük İstatistikler -->
+        <header>
+            <span>Gün: <span id="day-counter">1</span></span>
+            <span>Doğru: <span id="correct-counter">0</span></span>
+            <span>Yanlış: <span id="wrong-counter">0</span></span>
+        </header>
+
+        <!-- Ana oyun alanı ve evraklar -->
+        <main>
+            <div id="game-info" class="waiting-person">Kimlik Kontrolü</div>
+            <div id="rule-display" style="font-size: 1rem; margin-top: 5px; color: #bdc3c7;">Bugünün kuralı: <span id="current-rule"></span></div>
+            
+            <div id="documents" class="documents-container">
+                <!-- Evraklar buraya JavaScript ile eklenecek -->
+            </div>
+        </main>
+        
+        <!-- Onay ve Ret butonları -->
+        <footer>
+            <button id="reject-btn" class="game-button">Reddet</button>
+            <button id="approve-btn" class="game-button">Onayla</button>
+        </footer>
+    </div>
+    
+    <!-- Mesaj kutusu (alert yerine) -->
+    <div id="message-modal" class="message-modal">
+        <div id="modal-content" class="modal-content">
+            <h3 id="modal-title"></h3>
+            <p id="modal-text"></p>
+            <button id="modal-button">Devam Et</button>
+        </div>
+    </div>
+    
+    <script>
+        // DOM elementlerini seçme
+        const dayCounter = document.getElementById('day-counter');
+        const correctCounter = document.getElementById('correct-counter');
+        const wrongCounter = document.getElementById('wrong-counter');
+        const ruleDisplay = document.getElementById('current-rule');
+        const documentsContainer = document.getElementById('documents');
+        const approveBtn = document.getElementById('approve-btn');
+        const rejectBtn = document.getElementById('reject-btn');
+        const messageModal = document.getElementById('message-modal');
+        const modalContent = document.getElementById('modal-content');
+        const modalTitle = document.getElementById('modal-title');
+        const modalText = document.getElementById('modal-text');
+        const modalButton = document.getElementById('modal-button');
+        
+        // --- Oyun Durumu ---
+        let gameState = {
+            day: 1,
+            correctDecisions: 0,
+            wrongDecisions: 0,
+            currentPerson: null,
+            dailyRule: '',
+            isModalVisible: false,
+            gameOver: false
+        };
+        
+        // --- Oyun Verisi (Örnek) ---
+        const peopleData = [
+            { name: "John Smith", documents: { id: { name: "John Smith", serial: "12345", valid: true }, passport: { name: "John Smith", serial: "P-67890", valid: true } }, isCriminal: false },
+            { name: "Maria Garcia", documents: { id: { name: "Maria Garcia", serial: "54321", valid: true }, visa: { name: "Maria Garcia", valid: true } }, isCriminal: false },
+            { name: "Dimitri Volkov", documents: { id: { name: "Ivan Volkov", serial: "88888", valid: false, reason: "Kimlikteki isim farklı." } }, isCriminal: true }, // Sahte kimlik
+            { name: "Leyla Demir", documents: { id: { name: "Leyla Demir", serial: "99999", valid: true }, visa: { name: "Leyla Demir", valid: false, reason: "Vize tarihi geçmiş." } }, isCriminal: false }, // Vizesi geçersiz
+            { name: "Ahmed Khan", documents: { id: { name: "Ahmed Khan", serial: "77777", valid: true }, permit: { name: "Ahmed Khan", valid: true } }, isCriminal: false },
+        ];
+
+        // --- Fonksiyonlar ---
+        
+        /**
+         * Yeni bir gün başlatır, kuralları günceller.
+         */
+        function startNewDay() {
+            gameState.day++;
+            dayCounter.textContent = gameState.day;
+            // Günlük kuralları burada tanımla
+            const rules = [
+                "Tüm kimlik belgelerindeki seri numaralarını kontrol et.",
+                "Pasaportu olmayanları reddet.",
+                "Vizesi geçersiz olanları içeri alma.",
+                "Kimlikteki isim ve pasaporttaki isim aynı olmalı.",
+            ];
+            // Basitlik için her gün yeni bir kural
+            gameState.dailyRule = rules[Math.floor(Math.random() * rules.length)];
+            ruleDisplay.textContent = gameState.dailyRule;
+        }
+
+        /**
+         * Yeni bir kişi ve evraklarını ekrana yerleştirir.
+         */
+        function nextPerson() {
+            if (gameState.gameOver) return;
+
+            // Rastgele bir kişi seç
+            const randomIndex = Math.floor(Math.random() * peopleData.length);
+            gameState.currentPerson = peopleData[randomIndex];
+
+            documentsContainer.innerHTML = '';
+            let documentIndex = 0;
+
+            // Evrakları ekrana dinamik olarak ekle
+            for (const docType in gameState.currentPerson.documents) {
+                const docData = gameState.currentPerson.documents[docType];
+                const docDiv = document.createElement('div');
+                docDiv.classList.add('document');
+                docDiv.dataset.type = docType;
+                docDiv.dataset.index = documentIndex;
+                docDiv.innerHTML = `
+                    <p class="doc-title">${docType.toUpperCase()}</p>
+                    <div class="doc-details">
+                        <p><strong>Ad:</strong> ${docData.name}</p>
+                        ${docData.serial ? `<p><strong>Seri No:</strong> ${docData.serial}</p>` : ''}
+                        <p><strong>Geçerlilik:</strong> ${docData.valid ? 'GEÇERLİ' : `SAHTE (${docData.reason || 'Bilinmiyor'})`}</p>
+                    </div>
+                `;
+                documentsContainer.appendChild(docDiv);
+                documentIndex++;
+            }
+        }
+
+        /**
+         * Oyuncunun kararını kontrol eder ve oyunu günceller.
+         * @param {string} decision "onayla" veya "reddet"
+         */
+        function checkDecision(decision) {
+            if (!gameState.currentPerson) return;
+            
+            let isPersonValid = true;
+            const docs = gameState.currentPerson.documents;
+            // Kişinin geçerliliğini tüm evraklarını kontrol ederek belirle
+            for (const docType in docs) {
+                if (!docs[docType].valid) {
+                    isPersonValid = false;
+                    break;
+                }
+            }
+            
+            let playerWasCorrect;
+            if (decision === 'onayla' && isPersonValid) {
+                playerWasCorrect = true;
+            } else if (decision === 'reddet' && !isPersonValid) {
+                playerWasCorrect = true;
+            } else {
+                playerWasCorrect = false;
+            }
+            
+            handleDecision(playerWasCorrect);
+        }
+
+        /**
+         * Karara göre istatistikleri ve hikayeyi günceller.
+         * @param {boolean} isCorrect Karar doğru mu?
+         */
+        function handleDecision(isCorrect) {
+            const resultMessage = isCorrect ? 'Kararınız doğru!' : 'Yanlış karar verdiniz!';
+            const nextDayMessage = `Devam etmek için Devam Et'e basın.`;
+
+            if (isCorrect) {
+                gameState.correctDecisions++;
+                correctCounter.textContent = gameState.correctDecisions;
+                showMessage("Doğru Karar", resultMessage, nextPerson);
+            } else {
+                gameState.wrongDecisions++;
+                wrongCounter.textContent = gameState.wrongDecisions;
+                showMessage("Yanlış Karar", resultMessage + "<br/>" + "Bu durum size itibar kaybettirdi.", nextPerson);
+            }
+            
+            // Oyun sonu kontrolü
+            if (gameState.wrongDecisions >= 3) { // 3 yanlış karar sonrası oyun biter
+                gameState.gameOver = true;
+                showMessage("Oyun Bitti", `Çok fazla hata yaptınız. İşten kovuldunuz! Toplam doğrunuz: ${gameState.correctDecisions}`, () => {
+                    location.reload(); // Oyunu yeniden başlat
+                });
+            }
+        }
+
+        /**
+         * Kullanıcıya bir mesaj kutusu gösterir.
+         * @param {string} title Başlık
+         * @param {string} text Mesaj içeriği
+         * @param {function} onContinue Devam et butonuna basıldığında çalışacak fonksiyon
+         */
+        function showMessage(title, text, onContinue) {
+            modalTitle.textContent = title;
+            modalText.innerHTML = text;
+            messageModal.classList.add('visible');
+            modalContent.classList.add('visible');
+            gameState.isModalVisible = true;
+            
+            modalButton.onclick = () => {
+                messageModal.classList.remove('visible');
+                modalContent.classList.remove('visible');
+                gameState.isModalVisible = false;
+                if (onContinue) {
+                    onContinue();
+                }
+            };
+        }
+        
+        // --- Olay Dinleyicileri ---
+        
+        // Onay ve Ret butonları
+        approveBtn.addEventListener('click', () => {
+            if (!gameState.isModalVisible) {
+                checkDecision('onayla');
+            }
+        });
+        
+        rejectBtn.addEventListener('click', () => {
+            if (!gameState.isModalVisible) {
+                checkDecision('reddet');
+            }
+        });
+
+        // Evrak büyütme
+        documentsContainer.addEventListener('click', (e) => {
+            const documentEl = e.target.closest('.document');
+            if (documentEl) {
+                // Diğer tüm büyütülmüş evrakları küçült
+                document.querySelectorAll('.document.enlarged').forEach(el => {
+                    if (el !== documentEl) {
+                        el.classList.remove('enlarged');
+                    }
+                });
+                documentEl.classList.toggle('enlarged');
+            }
+        });
+        
+        // --- Oyun Başlangıcı ---
+        
+        // Sayfa yüklendiğinde oyunu başlat
+        window.onload = function() {
+            startNewDay();
+            nextPerson();
+        };
+
+    </script>
+</body>
+</html>
